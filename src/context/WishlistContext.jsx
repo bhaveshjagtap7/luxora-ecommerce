@@ -12,6 +12,7 @@ export const WishlistProvider = ({ children }) => {
       return [];
     }
   });
+
   const [isWishlistOpen, setIsWishlistOpen] = useState(false);
   const { addToast } = useToast();
 
@@ -20,18 +21,20 @@ export const WishlistProvider = ({ children }) => {
   }, [wishlist]);
 
   const toggleWishlist = (product) => {
-    const exists = wishlist.some((item) => item.id === product.id);
+    const productId = product.id || product._id;
+    const exists = wishlist.some((item) => (item.id || item._id) === productId);
+
     if (exists) {
-      setWishlist((prev) => prev.filter((item) => item.id !== product.id));
-      addToast(`Removed ${product.name} from Wishlist`, 'info');
+      setWishlist((prev) => prev.filter((item) => (item.id || item._id) !== productId));
+      addToast(`Removed ${product.title || product.name} from Wishlist`, 'info');
     } else {
       setWishlist((prev) => [...prev, product]);
-      addToast(`Saved ${product.name} to Wishlist`, 'wishlist', product.image);
+      addToast(`Saved ${product.title || product.name} to Wishlist`, 'wishlist', product.image || product.images?.[0]?.url);
     }
   };
 
   const isInWishlist = (productId) => {
-    return wishlist.some((item) => item.id === productId);
+    return wishlist.some((item) => (item.id || item._id) === productId);
   };
 
   return (
@@ -42,7 +45,7 @@ export const WishlistProvider = ({ children }) => {
         setIsWishlistOpen,
         toggleWishlist,
         isInWishlist,
-        wishlistCount: wishlist.length
+        totalItems: wishlist.length,
       }}
     >
       {children}
