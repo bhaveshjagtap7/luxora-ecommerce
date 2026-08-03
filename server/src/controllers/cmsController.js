@@ -1,0 +1,86 @@
+import prisma from '../config/prisma.js';
+
+// Get Public CMS Data (Banners, Blogs, FAQs, Testimonials)
+export const getPublicCMSData = async (req, res) => {
+  try {
+    const [banners, blogs, faqs, testimonials] = await Promise.all([
+      prisma.banner.findMany({ where: { isActive: true }, orderBy: { displayOrder: 'asc' } }),
+      prisma.blog.findMany({ where: { isPublished: true }, orderBy: { createdAt: 'desc' }, take: 3 }),
+      prisma.faq.findMany({ orderBy: { displayOrder: 'asc' } }),
+      prisma.testimonial.findMany({ where: { isFeatured: true }, orderBy: { createdAt: 'desc' } }),
+    ]);
+
+    res.json({
+      success: true,
+      banners,
+      blogs,
+      faqs,
+      testimonials,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// Admin: Banners CRUD
+export const getBanners = async (req, res) => {
+  const banners = await prisma.banner.findMany({ orderBy: { displayOrder: 'asc' } });
+  res.json({ success: true, banners });
+};
+
+export const createBanner = async (req, res) => {
+  const banner = await prisma.banner.create({ data: req.body });
+  res.status(201).json({ success: true, banner });
+};
+
+export const updateBanner = async (req, res) => {
+  const banner = await prisma.banner.update({ where: { id: req.params.id }, data: req.body });
+  res.json({ success: true, banner });
+};
+
+export const deleteBanner = async (req, res) => {
+  await prisma.banner.delete({ where: { id: req.params.id } });
+  res.json({ success: true, message: 'Banner deleted.' });
+};
+
+// Admin: Blogs CRUD
+export const getBlogs = async (req, res) => {
+  const blogs = await prisma.blog.findMany({ orderBy: { createdAt: 'desc' } });
+  res.json({ success: true, blogs });
+};
+
+export const createBlog = async (req, res) => {
+  const { title, slug, excerpt, content, coverImage, author } = req.body;
+  const blog = await prisma.blog.create({
+    data: {
+      title,
+      slug: slug || title.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      excerpt,
+      content,
+      coverImage,
+      author: author || 'Luxora Editorial',
+    },
+  });
+  res.status(201).json({ success: true, blog });
+};
+
+export const deleteBlog = async (req, res) => {
+  await prisma.blog.delete({ where: { id: req.params.id } });
+  res.json({ success: true, message: 'Blog deleted.' });
+};
+
+// Admin: FAQs CRUD
+export const getFAQs = async (req, res) => {
+  const faqs = await prisma.faq.findMany({ orderBy: { displayOrder: 'asc' } });
+  res.json({ success: true, faqs });
+};
+
+export const createFAQ = async (req, res) => {
+  const faq = await prisma.faq.create({ data: req.body });
+  res.status(201).json({ success: true, faq });
+};
+
+export const deleteFAQ = async (req, res) => {
+  await prisma.faq.delete({ where: { id: req.params.id } });
+  res.json({ success: true, message: 'FAQ deleted.' });
+};
