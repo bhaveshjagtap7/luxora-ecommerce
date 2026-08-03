@@ -1,69 +1,89 @@
-import React, { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
+import React, { useEffect, useRef } from 'react';
 
 const CustomCursor = () => {
-  const [mousePosition, setMousePosition] = useState({ x: -100, y: -100 });
-  const [isHovered, setIsHovered] = useState(false);
+  const cursorDotRef = useRef(null);
+  const cursorRingRef = useRef(null);
 
   useEffect(() => {
+    // Only run on desktop/pointer devices
+    if (window.matchMedia('(pointer: coarse)').matches) return;
+
+    let mouseX = -100;
+    let mouseY = -100;
+    let ringX = -100;
+    let ringY = -100;
+    let isHovered = false;
+    let rafId;
+
     const handleMouseMove = (e) => {
-      setMousePosition({ x: e.clientX, y: e.clientY });
+      mouseX = e.clientX;
+      mouseY = e.clientY;
 
-      // Check if hovering interactive element
       const target = e.target;
-      const isInteractive =
-        target.closest('button') ||
-        target.closest('a') ||
-        target.closest('.cursor-pointer') ||
-        target.closest('.group') ||
-        target.tagName === 'INPUT';
-
-      setIsHovered(Boolean(isInteractive));
+      if (target) {
+        isHovered = Boolean(
+          target.closest('button') ||
+          target.closest('a') ||
+          target.closest('.cursor-pointer') ||
+          target.closest('.group') ||
+          target.tagName === 'INPUT'
+        );
+      }
     };
 
-    window.addEventListener('mousemove', handleMouseMove);
-    return () => window.removeEventListener('mousemove', handleMouseMove);
+    const render = () => {
+      // Lerp ring position for smooth lag effect
+      ringX += (mouseX - ringX) * 0.2;
+      ringY += (mouseY - ringY) * 0.2;
+
+      if (cursorDotRef.current) {
+        cursorDotRef.current.style.transform = `translate3d(${mouseX - 4}px, ${mouseY - 4}px, 0) scale(${isHovered ? 1.5 : 1})`;
+      }
+
+      if (cursorRingRef.current) {
+        const size = isHovered ? 48 : 32;
+        const offset = size / 2;
+        cursorRingRef.current.style.transform = `translate3d(${ringX - offset}px, ${ringY - offset}px, 0)`;
+        cursorRingRef.current.style.width = `${size}px`;
+        cursorRingRef.current.style.height = `${size}px`;
+        if (isHovered) {
+          cursorRingRef.current.classList.add('border-[#C8A96A]', 'bg-[#C8A96A]/15');
+          cursorRingRef.current.classList.remove('border-[#C8A96A]/60');
+        } else {
+          cursorRingRef.current.classList.remove('border-[#C8A96A]', 'bg-[#C8A96A]/15');
+          cursorRingRef.current.classList.add('border-[#C8A96A]/60');
+        }
+      }
+
+      rafId = requestAnimationFrame(render);
+    };
+
+    window.addEventListener('mousemove', handleMouseMove, { passive: true });
+    rafId = requestAnimationFrame(render);
+
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      cancelAnimationFrame(rafId);
+    };
   }, []);
 
   return (
     <div className="hidden lg:block pointer-events-none fixed inset-0 z-50 overflow-hidden">
       {/* Outer Follower Ring */}
-      <motion.div
-        className={`fixed top-0 left-0 rounded-full border transition-colors duration-200 ${
-          isHovered
-            ? 'border-[#C8A96A] bg-[#C8A96A]/15 backdrop-blur-xs'
-            : 'border-[#C8A96A]/60 bg-transparent'
-        }`}
-        animate={{
-          x: mousePosition.x - (isHovered ? 24 : 16),
-          y: mousePosition.y - (isHovered ? 24 : 16),
-          width: isHovered ? 48 : 32,
-          height: isHovered ? 48 : 32
-        }}
-        transition={{
-          type: 'spring',
-          damping: 30,
-          stiffness: 350,
-          mass: 0.5
-        }}
+      <div
+        ref={cursorRingRef}
+        className="fixed top-0 left-0 rounded-full border border-[#C8A96A]/60 bg-transparent transition-colors duration-200 will-change-transform"
+        style={{ transform: 'translate3d(-100px, -100px, 0)', width: '32px', height: '32px' }}
       />
-
       {/* Inner Precision Dot */}
-      <motion.div
-        className="fixed top-0 left-0 w-2 h-2 rounded-full bg-[#C8A96A] shadow-luxury-gold"
-        animate={{
-          x: mousePosition.x - 4,
-          y: mousePosition.y - 4,
-          scale: isHovered ? 1.5 : 1
-        }}
-        transition={{
-          type: 'spring',
-          damping: 40,
-          stiffness: 600
-        }}
+      <div
+        ref={cursorDotRef}
+        className="fixed top-0 left-0 w-2 h-2 rounded-full bg-[#C8A96A] shadow-luxury-gold will-change-transform"
+        style={{ transform: 'translate3d(-100px, -100px, 0)' }}
       />
     </div>
   );
 };
 
 export default CustomCursor;
+

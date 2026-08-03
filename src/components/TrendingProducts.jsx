@@ -1,10 +1,16 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { PRODUCTS } from '../data/products';
 import ProductCard from './ProductCard';
 import { ArrowRight } from 'lucide-react';
 
 const TrendingProducts = ({ selectedCategoryFromHeader }) => {
   const [activeTab, setActiveTab] = useState(selectedCategoryFromHeader || 'All');
+
+  useEffect(() => {
+    if (selectedCategoryFromHeader) {
+      setActiveTab(selectedCategoryFromHeader);
+    }
+  }, [selectedCategoryFromHeader]);
 
   const tabs = ['All', 'Men', 'Women', 'Bags', 'Watches', 'Shoes', 'Accessories'];
 
@@ -53,7 +59,7 @@ const TrendingProducts = ({ selectedCategoryFromHeader }) => {
 
       {/* Grid */}
       {filteredProducts.length > 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 sm:gap-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6 sm:gap-6">
           {filteredProducts.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
@@ -70,3 +76,4 @@ const TrendingProducts = ({ selectedCategoryFromHeader }) => {
 };
 
 export default TrendingProducts;
+

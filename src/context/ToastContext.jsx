@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { CheckCircle2, ShoppingBag, Heart, Info, X } from 'lucide-react';
+import { CheckCircle2, ShoppingBag, Heart, X } from 'lucide-react';
 
 const ToastContext = createContext();
 

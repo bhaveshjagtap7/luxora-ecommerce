@@ -159,21 +159,41 @@ const QuickViewModal = () => {
 
               {/* Action Buttons */}
               <div className="space-y-3 pt-4 border-t border-[#ECECEC]">
+                {/* Quantity & Bag Row */}
                 <div className="flex items-center gap-3">
+                  {/* Quantity Stepper */}
+                  <div className="flex items-center border border-[#ECECEC] bg-white rounded-full p-1">
+                    <button
+                      onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                      className="w-8 h-8 rounded-full hover:bg-[#F3EFEA] flex items-center justify-center font-bold text-xs text-[#1E1E1E]"
+                    >
+                      -
+                    </button>
+                    <span className="w-8 text-center text-xs font-bold text-[#1E1E1E]">
+                      {quantity}
+                    </span>
+                    <button
+                      onClick={() => setQuantity((q) => q + 1)}
+                      className="w-8 h-8 rounded-full hover:bg-[#F3EFEA] flex items-center justify-center font-bold text-xs text-[#1E1E1E]"
+                    >
+                      +
+                    </button>
+                  </div>
+
                   <button
                     onClick={() => {
                       addToCart(selectedProduct, colors[selectedColor]?.name, sizes[selectedSize], quantity);
                       closeQuickView();
                     }}
-                    className="flex-1 py-4 bg-[#111111] hover:bg-[#2A2A2A] text-white rounded-full text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 shadow-luxury-md transition-all"
+                    className="flex-1 py-3.5 bg-[#111111] hover:bg-[#2A2A2A] text-white rounded-full text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 shadow-luxury-md transition-all"
                   >
                     <ShoppingBag className="w-4 h-4 text-[#C8A96A]" />
-                    <span>Add To Bag</span>
+                    <span>Add To Bag (${(selectedProduct.price * quantity).toLocaleString()})</span>
                   </button>
 
                   <button
                     onClick={() => toggleWishlist(selectedProduct)}
-                    className={`w-12 h-12 rounded-full flex items-center justify-center transition-all border ${
+                    className={`w-11 h-11 rounded-full flex items-center justify-center transition-all border ${
                       isSaved
                         ? 'bg-rose-500 text-white border-rose-500'
                         : 'bg-white text-[#1E1E1E] border-[#ECECEC] hover:text-rose-500'
