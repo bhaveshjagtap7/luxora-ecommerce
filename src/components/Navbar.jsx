@@ -3,10 +3,11 @@ import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
 import { useSearch } from '../context/SearchContext';
 import MegaMenu from './MegaMenu';
-import { Search, Heart, ShoppingBag, User, Menu, X, Crown, Sparkles, ChevronRight } from 'lucide-react';
+import NotificationCenter from './NotificationCenter';
+import { Search, Heart, ShoppingBag, User, Menu, X, Crown, Sparkles, ChevronRight, Award } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
-const Navbar = ({ onOpenAccount }) => {
+const Navbar = ({ onOpenAccount, onOpenLoyalty }) => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeMegaCategory, setActiveMegaCategory] = useState(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -85,9 +86,13 @@ const Navbar = ({ onOpenAccount }) => {
                 </a>
               </li>
               <li>
-                <a href="#brand-story" className="hover:text-[#C8A96A] transition-colors py-2">
-                  Atelier Story
-                </a>
+                <button
+                  onClick={onOpenLoyalty}
+                  className="hover:text-[#C8A96A] transition-colors py-2 text-xs font-semibold flex items-center gap-1 text-[#C8A96A]"
+                >
+                  <Award className="w-3.5 h-3.5" />
+                  <span>Privilege Club</span>
+                </button>
               </li>
             </ul>
           </div>
@@ -105,7 +110,7 @@ const Navbar = ({ onOpenAccount }) => {
             </span>
           </a>
 
-          {/* Right: Icons (Search, Account, Wishlist, Cart) */}
+          {/* Right: Icons (Search, Notifications, Loyalty, Account, Wishlist, Cart) */}
           <div className="flex items-center gap-2 sm:gap-4">
             {/* Search */}
             <button
@@ -115,6 +120,9 @@ const Navbar = ({ onOpenAccount }) => {
             >
               <Search className="w-5 h-5" />
             </button>
+
+            {/* Notification Center */}
+            <NotificationCenter />
 
             {/* Account */}
             <button
@@ -193,59 +201,18 @@ const Navbar = ({ onOpenAccount }) => {
                 </a>
               </li>
               <li>
-                <a
-                  href="#trending"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center justify-between py-2 border-b border-[#ECECEC]"
+                <button
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onOpenLoyalty();
+                  }}
+                  className="w-full flex items-center justify-between py-2 border-b border-[#ECECEC] text-[#C8A96A] font-bold"
                 >
-                  <span>New Arrivals</span>
+                  <span>Privilege Club & Rewards</span>
                   <ChevronRight className="w-4 h-4 text-[#C8A96A]" />
-                </a>
-              </li>
-              <li>
-                <a
-                  href="#featured"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center justify-between py-2 border-b border-[#ECECEC]"
-                >
-                  <span>Featured Haute Couture</span>
-                  <ChevronRight className="w-4 h-4 text-[#C8A96A]" />
-                </a>
-              </li>
-              <li>
-                <a
-                  href="#brand-story"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center justify-between py-2 border-b border-[#ECECEC]"
-                >
-                  <span>Maison Heritage Story</span>
-                  <ChevronRight className="w-4 h-4 text-[#C8A96A]" />
-                </a>
+                </button>
               </li>
             </ul>
-
-            <div className="pt-4 flex items-center justify-around border-t border-[#ECECEC]">
-              <button
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  onOpenAccount();
-                }}
-                className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#1E1E1E]"
-              >
-                <User className="w-4 h-4 text-[#C8A96A]" />
-                VIP Account
-              </button>
-              <button
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  setIsWishlistOpen(true);
-                }}
-                className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#1E1E1E]"
-              >
-                <Heart className="w-4 h-4 text-rose-500" />
-                Wishlist ({wishlistCount})
-              </button>
-            </div>
           </motion.div>
         )}
       </AnimatePresence>

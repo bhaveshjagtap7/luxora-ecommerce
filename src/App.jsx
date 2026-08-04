@@ -33,6 +33,8 @@ import WishlistDrawer from './components/WishlistDrawer';
 import QuickViewModal from './components/QuickViewModal';
 import SearchModal from './components/SearchModal';
 import AccountModal from './components/AccountModal';
+import CustomerLiveChat from './components/CustomerLiveChat';
+import LoyaltyHubModal from './components/LoyaltyHubModal';
 import Loader from './components/Loader';
 
 // Pages & Admin
@@ -42,15 +44,21 @@ import OrderConfirmationPage from './pages/OrderConfirmationPage';
 import ComparePage from './pages/ComparePage';
 
 import AdminLayout from './admin/AdminLayout';
-import AdminDashboard from './admin/AdminDashboard';
+import AdminAnalytics from './admin/AdminAnalytics';
+import AdminHomepageBuilder from './admin/AdminHomepageBuilder';
+import AdminMediaLibrary from './admin/AdminMediaLibrary';
 import AdminProducts from './admin/AdminProducts';
 import AdminOrders from './admin/AdminOrders';
 import AdminCMS from './admin/AdminCMS';
 import AdminCustomers from './admin/AdminCustomers';
+import AdminLiveChat from './admin/AdminLiveChat';
+import AdminInventory from './admin/AdminInventory';
+import AdminRoles from './admin/AdminRoles';
+import AdminSecurity from './admin/AdminSecurity';
 
 gsap.registerPlugin(ScrollTrigger);
 
-function HomepageContent({ onOpenAccount }) {
+function HomepageContent({ onOpenAccount, onOpenLoyalty }) {
   const [selectedCategory, setSelectedCategory] = useState('All');
 
   const handleSelectCategory = (catName) => {
@@ -63,7 +71,7 @@ function HomepageContent({ onOpenAccount }) {
 
   return (
     <>
-      <Navbar onOpenAccount={onOpenAccount} />
+      <Navbar onOpenAccount={onOpenAccount} onOpenLoyalty={onOpenLoyalty} />
 
       <main className="flex-1 space-y-4 pt-16">
         <SmoothReveal duration={0.6}>
@@ -119,6 +127,7 @@ function HomepageContent({ onOpenAccount }) {
 function MainAppContent() {
   const [loading, setLoading] = useState(true);
   const [isAccountOpen, setIsAccountOpen] = useState(false);
+  const [isLoyaltyOpen, setIsLoyaltyOpen] = useState(false);
 
   // Initialize Lenis Smooth Scroll
   useEffect(() => {
@@ -162,7 +171,15 @@ function MainAppContent() {
       <CustomCursor />
 
       <Routes>
-        <Route path="/" element={<HomepageContent onOpenAccount={() => setIsAccountOpen(true)} />} />
+        <Route
+          path="/"
+          element={
+            <HomepageContent
+              onOpenAccount={() => setIsAccountOpen(true)}
+              onOpenLoyalty={() => setIsLoyaltyOpen(true)}
+            />
+          }
+        />
         <Route path="/shop" element={<ShopPage />} />
         <Route path="/checkout" element={<CheckoutPage />} />
         <Route path="/order-confirmation/:id" element={<OrderConfirmationPage />} />
@@ -170,23 +187,31 @@ function MainAppContent() {
 
         {/* Enterprise Admin Routes */}
         <Route path="/admin" element={<AdminLayout />}>
-          <Route index element={<AdminDashboard />} />
+          <Route index element={<AdminAnalytics />} />
+          <Route path="builder" element={<AdminHomepageBuilder />} />
+          <Route path="media" element={<AdminMediaLibrary />} />
           <Route path="products" element={<AdminProducts />} />
           <Route path="orders" element={<AdminOrders />} />
+          <Route path="inventory" element={<AdminInventory />} />
           <Route path="categories" element={<AdminProducts />} />
           <Route path="customers" element={<AdminCustomers />} />
+          <Route path="chat" element={<AdminLiveChat />} />
+          <Route path="roles" element={<AdminRoles />} />
+          <Route path="security" element={<AdminSecurity />} />
           <Route path="coupons" element={<AdminOrders />} />
           <Route path="cms" element={<AdminCMS />} />
           <Route path="support" element={<AdminCustomers />} />
         </Route>
       </Routes>
 
-      {/* Global Drawers & Modals */}
+      {/* Global Drawers, Modals & Storefront Widgets */}
       <CartDrawer />
       <WishlistDrawer />
       <QuickViewModal />
       <SearchModal />
+      <CustomerLiveChat />
       <AccountModal isOpen={isAccountOpen} onClose={() => setIsAccountOpen(false)} />
+      <LoyaltyHubModal isOpen={isLoyaltyOpen} onClose={() => setIsLoyaltyOpen(false)} />
     </div>
   );
 }
