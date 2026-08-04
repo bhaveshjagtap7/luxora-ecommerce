@@ -12,7 +12,7 @@ model User {
   name             String
   email            String            @unique
   password         String
-  role             String            @default("CUSTOMER") // CUSTOMER, ADMIN, MANAGER
+  role             String            @default("CUSTOMER") // CUSTOMER, ADMIN, MANAGER, SALES_MANAGER, INVENTORY_MANAGER, SUPPORT_EXECUTIVE, CONTENT_MANAGER
   phone            String?
   avatar           String?
   isVerified       Boolean           @default(false)
@@ -20,18 +20,61 @@ model User {
   otpExpiresAt     DateTime?
   resetToken       String?
   resetTokenExpiry DateTime?
+  
+  // Phase 2 Customer Loyalty & Security fields
+  rewardPoints     Int               @default(0)
+  walletBalance    Float             @default(0)
+  referralCode     String?           @unique
+  referredById     String?
+  vipTier          String            @default("BRONZE") // BRONZE, SILVER, GOLD, PLATINUM, VIP
+  birthday         DateTime?
+  twoFactorEnabled Boolean           @default(false)
+  twoFactorSecret  String?
+
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
 
-  refreshTokens    RefreshToken[]
-  addresses        Address[]
-  orders           Order[]
-  reviews          ProductReview[]
-  questions        ProductQuestion[]
-  cartItems        CartItem[]
-  wishlistItems    WishlistItem[]
-  supportTickets   SupportTicket[]
-  auditLogs        AuditLog[]
+  refreshTokens      RefreshToken[]
+  addresses          Address[]
+  orders             Order[]
+  reviews            ProductReview[]
+  questions          ProductQuestion[]
+  cartItems          CartItem[]
+  wishlistItems      WishlistItem[]
+  supportTickets     SupportTicket[]
+  auditLogs          AuditLog[]
+  
+  // Enterprise Phase 2 Relations
+  userRoles          UserRole[]
+  rewardPointHistory RewardPoint[]
+  giftCardsIssued    GiftCard[]           @relation("GiftCardIssuer")
+  walletTransactions WalletTransaction[]
+  chatRooms          ChatRoom[]
+  notifications      Notification[]
+  inventoryLogs      InventoryLog[]
+  userSessions       UserSession[]
+  activityLogs       ActivityLog[]
+}
+
+model Role {
+  id          String       @id @default(uuid())
+  name        String       @unique // Super Admin, Manager, Sales Manager, Inventory Manager, Support Executive, Content Manager
+  description String?
+  permissions String       // JSON stringified array of allowed permission keys
+  createdAt   DateTime     @default(now())
+
+  userRoles   UserRole[]
+}
+
+model UserRole {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roleId    String
+  role      Role     @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, roleId])
 }
 
 model RefreshToken {
@@ -62,19 +105,19 @@ model Address {
 }
 
 model Category {
-  id          String     @id @default(uuid())
-  name        String     @unique
-  slug        String     @unique
-  description String?
-  image       String?
-  parentId    String?
-  parent      Category?  @relation("SubCategories", fields: [parentId], references: [id], onDelete: SetNull)
-  children    Category[] @relation("SubCategories")
-  isFeatured  Boolean    @default(false)
-  displayOrder Int       @default(0)
-  createdAt   DateTime   @default(now())
+  id           String     @id @default(uuid())
+  name         String     @unique
+  slug         String     @unique
+  description  String?
+  image        String?
+  parentId     String?
+  parent       Category?  @relation("SubCategories", fields: [parentId], references: [id], onDelete: SetNull)
+  children     Category[] @relation("SubCategories")
+  isFeatured   Boolean    @default(false)
+  displayOrder Int        @default(0)
+  createdAt    DateTime   @default(now())
 
-  products    Product[]
+  products     Product[]
 }
 
 model Brand {
@@ -145,6 +188,11 @@ model Product {
   cartItems       CartItem[]
   wishlistItems   WishlistItem[]
   orderItems      OrderItem[]
+
+  // Enterprise Inventory Relations
+  stockTransfers     StockTransfer[]
+  inventoryLogs      InventoryLog[]
+  purchaseOrderItems PurchaseOrderItem[]
 }
 
 model ProductVariant {
@@ -160,7 +208,7 @@ model ProductVariant {
   image     String?
   createdAt DateTime @default(now())
 
-  cartItems CartItem[]
+  cartItems  CartItem[]
   orderItems OrderItem[]
 }
 
@@ -227,48 +275,48 @@ model WishlistItem {
 }
 
 model Coupon {
-  id           String    @id @default(uuid())
-  code         String    @unique
-  discountType String    @default("PERCENTAGE") // PERCENTAGE, FIXED
+  id            String    @id @default(uuid())
+  code          String    @unique
+  discountType  String    @default("PERCENTAGE") // PERCENTAGE, FIXED
   discountValue Float
-  minPurchase  Float     @default(0)
-  maxDiscount  Float?
-  validFrom    DateTime  @default(now())
-  validUntil   DateTime
-  usageLimit   Int       @default(100)
-  timesUsed    Int       @default(0)
-  isActive     Boolean   @default(true)
-  createdAt    DateTime  @default(now())
+  minPurchase   Float     @default(0)
+  maxDiscount   Float?
+  validFrom     DateTime  @default(now())
+  validUntil    DateTime
+  usageLimit    Int       @default(100)
+  timesUsed     Int       @default(0)
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
 }
 
 model Order {
-  id                   String          @id @default(uuid())
-  orderNumber          String          @unique
-  userId               String?
-  user                 User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
-  guestEmail           String?
-  status               String          @default("PROCESSING") // PENDING, PROCESSING, PACKED, SHIPPED, DELIVERED, CANCELLED, RETURNED, REFUNDED
-  paymentMethod        String          @default("COD") // STRIPE, RAZORPAY, COD
-  paymentStatus        String          @default("PENDING") // PENDING, PAID, FAILED, REFUNDED
-  itemsPrice           Float
-  taxPrice             Float           @default(0)
-  shippingPrice        Float           @default(0)
-  discountPrice        Float           @default(0)
-  totalPrice           Float
-  shippingAddress      String          // JSON encoded string or string format
-  billingAddress       String?
+  id                    String          @id @default(uuid())
+  orderNumber           String          @unique
+  userId                String?
+  user                  User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  guestEmail            String?
+  status                String          @default("PROCESSING") // PENDING, PROCESSING, PACKED, SHIPPED, DELIVERED, CANCELLED, RETURNED, REFUNDED
+  paymentMethod         String          @default("COD") // STRIPE, RAZORPAY, COD, WALLET, GIFT_CARD
+  paymentStatus         String          @default("PENDING") // PENDING, PAID, FAILED, REFUNDED
+  itemsPrice            Float
+  taxPrice              Float           @default(0)
+  shippingPrice         Float           @default(0)
+  discountPrice         Float           @default(0)
+  totalPrice            Float
+  shippingAddress       String          // JSON encoded string or string format
+  billingAddress        String?
   stripePaymentIntentId String?
-  razorpayOrderId      String?
-  trackingNumber       String?
-  carrier              String?
-  estimatedDelivery    DateTime?
-  notes                String?
-  createdAt            DateTime        @default(now())
-  updatedAt            DateTime        @updatedAt
+  razorpayOrderId       String?
+  trackingNumber        String?
+  carrier               String?
+  estimatedDelivery     DateTime?
+  notes                 String?
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
 
-  items                OrderItem[]
-  timeline             OrderTimeline[]
-  returnRequests       ReturnRequest[]
+  items                 OrderItem[]
+  timeline              OrderTimeline[]
+  returnRequests        ReturnRequest[]
 }
 
 model OrderItem {
@@ -382,4 +430,240 @@ model SupportTicket {
   priority     String   @default("MEDIUM") // LOW, MEDIUM, HIGH
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+}
+
+// ========================================================
+// PHASE 2 ENTERPRISE MODELS
+// ========================================================
+
+model MediaFolder {
+  id        String        @id @default(uuid())
+  name      String
+  parentId  String?
+  parent    MediaFolder?  @relation("SubFolders", fields: [parentId], references: [id], onDelete: SetNull)
+  children  MediaFolder[] @relation("SubFolders")
+  files     MediaFile[]
+  createdAt DateTime      @default(now())
+}
+
+model MediaFile {
+  id        String       @id @default(uuid())
+  name      String
+  url       String
+  publicId  String?
+  type      String       @default("IMAGE") // IMAGE, VIDEO, DOCUMENT
+  size      Int          @default(0)
+  width     Int?
+  height    Int?
+  folderId  String?
+  folder    MediaFolder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  createdAt DateTime     @default(now())
+}
+
+model HomepageSection {
+  id             String    @id @default(uuid())
+  sectionKey     String    @unique // HERO, CATEGORIES, PROMO_BANNER, TRENDING, FEATURES, FEATURED_COLLECTION, BEST_SELLERS, BRAND_STORY, TESTIMONIALS, INSTAGRAM, NEWSLETTER
+  title          String
+  subtitle       String?
+  contentJson    String?   // JSON configuration string for text, links, media, product selection
+  displayOrder   Int       @default(0)
+  isEnabled      Boolean   @default(true)
+  scheduledStart DateTime?
+  scheduledEnd   DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
+model Notification {
+  id         String   @id @default(uuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  title      String
+  message    String
+  type       String   @default("INFO") // ORDER, STOCK, PAYMENT, REVIEW, SYSTEM, PROMO
+  link       String?
+  isRead     Boolean  @default(false)
+  targetRole String?  @default("ALL") // ADMIN, CUSTOMER, ALL
+  createdAt  DateTime @default(now())
+}
+
+model ChatRoom {
+  id                  String        @id @default(uuid())
+  userId              String?
+  user                User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  customerName        String
+  customerEmail       String
+  status              String        @default("ACTIVE") // ACTIVE, CLOSED
+  lastMessage         String?
+  unreadCountAdmin    Int           @default(0)
+  unreadCountCustomer Int           @default(0)
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  messages            ChatMessage[]
+}
+
+model ChatMessage {
+  id         String   @id @default(uuid())
+  roomId     String
+  room       ChatRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  senderType String   // CUSTOMER, ADMIN
+  senderName String
+  text       String
+  isRead     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+}
+
+model RewardPoint {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  points      Int
+  action      String   // ORDER_EARN, REDEEM, REFERRAL_BONUS, BIRTHDAY_REWARD, MANUAL_ADJUSTMENT
+  description String
+  createdAt   DateTime @default(now())
+}
+
+model Referral {
+  id           String   @id @default(uuid())
+  referrerId   String
+  refereeId    String   @unique
+  code         String
+  status       String   @default("COMPLETED") // PENDING, COMPLETED
+  rewardPoints Int      @default(500)
+  createdAt    DateTime @default(now())
+}
+
+model GiftCard {
+  id             String    @id @default(uuid())
+  code           String    @unique
+  initialValue   Float
+  currentBalance Float
+  issuedById     String?
+  issuedBy       User?     @relation("GiftCardIssuer", fields: [issuedById], references: [id], onDelete: SetNull)
+  recipientEmail String?
+  isExpired      Boolean   @default(false)
+  expiresAt      DateTime?
+  createdAt      DateTime  @default(now())
+}
+
+model WalletTransaction {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amount      Float    // Positive for credit, negative for debit
+  type        String   // CREDIT, DEBIT
+  description String
+  createdAt   DateTime @default(now())
+}
+
+model Warehouse {
+  id           String   @id @default(uuid())
+  name         String
+  code         String   @unique
+  address      String
+  city         String
+  state        String
+  country      String   @default("United States")
+  contactPhone String?
+  isMain       Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  stockTransfersFrom StockTransfer[] @relation("FromWarehouse")
+  stockTransfersTo   StockTransfer[]   @relation("ToWarehouse")
+  inventoryLogs      InventoryLog[]
+  purchaseOrders     PurchaseOrder[]
+}
+
+model StockTransfer {
+  id              String    @id @default(uuid())
+  transferNumber  String    @unique
+  fromWarehouseId String
+  fromWarehouse   Warehouse @relation("FromWarehouse", fields: [fromWarehouseId], references: [id], onDelete: Cascade)
+  toWarehouseId   String
+  toWarehouse     Warehouse @relation("ToWarehouse", fields: [toWarehouseId], references: [id], onDelete: Cascade)
+  productId       String
+  product         Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity        Int
+  status          String    @default("COMPLETED") // PENDING, IN_TRANSIT, COMPLETED, CANCELLED
+  notes           String?
+  createdAt       DateTime  @default(now())
+}
+
+model InventoryLog {
+  id          String     @id @default(uuid())
+  productId   String
+  product     Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  warehouseId String?
+  warehouse   Warehouse? @relation(fields: [warehouseId], references: [id], onDelete: SetNull)
+  changeQty   Int
+  newStock    Int
+  reason      String     // SALE, RETURN, STOCK_TRANSFER, MANUAL_ADJUSTMENT, RESTOCK
+  userId      String?
+  user        User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt   DateTime   @default(now())
+}
+
+model Supplier {
+  id            String   @id @default(uuid())
+  name          String
+  contactPerson String?
+  email         String
+  phone         String?
+  address       String?
+  createdAt     DateTime @default(now())
+
+  purchaseOrders PurchaseOrder[]
+}
+
+model PurchaseOrder {
+  id           String   @id @default(uuid())
+  poNumber     String   @unique
+  supplierId   String
+  supplier     Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  warehouseId  String?
+  warehouse    Warehouse? @relation(fields: [warehouseId], references: [id], onDelete: SetNull)
+  status       String   @default("PENDING") // PENDING, ORDERED, RECEIVED, CANCELLED
+  totalAmount  Float
+  expectedDate DateTime?
+  receivedDate DateTime?
+  createdAt    DateTime @default(now())
+
+  items PurchaseOrderItem[]
+}
+
+model PurchaseOrderItem {
+  id               String        @id @default(uuid())
+  purchaseOrderId String
+  purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  productId       String?
+  product         Product?      @relation(fields: [productId], references: [id], onDelete: SetNull)
+  productName     String
+  unitCost        Float
+  quantityOrdered Int
+  quantityReceived Int          @default(0)
+}
+
+model UserSession {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessionToken String   @unique
+  ipAddress    String?
+  userAgent    String?
+  deviceType   String?
+  isRevoked    Boolean  @default(false)
+  lastActive   DateTime @default(now())
+  createdAt    DateTime @default(now())
+}
+
+model ActivityLog {
+  id        String   @id @default(uuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  module    String
+  ipAddress String?
+  details   String?
+  createdAt DateTime @default(now())
 }
