@@ -13,6 +13,11 @@ import {
   Crown,
   ChevronRight,
   Sparkles,
+  Building2,
+  FolderKanban,
+  MessageSquare,
+  ShieldCheck,
+  Lock
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -20,16 +25,20 @@ const AdminLayout = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
-  const [sidebarOpen, setSidebarOpen] = useState(true);
 
   const navItems = [
-    { name: 'Dashboard Analytics', path: '/admin', icon: LayoutDashboard },
+    { name: 'Executive Analytics', path: '/admin', icon: LayoutDashboard },
+    { name: 'Homepage Builder', path: '/admin/builder', icon: Sliders },
+    { name: 'Media Library', path: '/admin/media', icon: FolderKanban },
     { name: 'Product Catalog', path: '/admin/products', icon: Package },
     { name: 'Orders Management', path: '/admin/orders', icon: ShoppingBag },
+    { name: 'Warehouse Inventory', path: '/admin/inventory', icon: Building2 },
     { name: 'Categories & Brands', path: '/admin/categories', icon: Layers },
     { name: 'Customers & VIPs', path: '/admin/customers', icon: Users },
+    { name: 'Concierge Live Chat', path: '/admin/chat', icon: MessageSquare },
+    { name: 'Roles & RBAC', path: '/admin/roles', icon: ShieldCheck },
+    { name: 'Security & Audits', path: '/admin/security', icon: Lock },
     { name: 'Coupons & Offers', path: '/admin/coupons', icon: Ticket },
-    { name: 'CMS & Customizer', path: '/admin/cms', icon: Sliders },
     { name: 'Support Tickets', path: '/admin/support', icon: LifeBuoy },
   ];
 
@@ -44,7 +53,7 @@ const AdminLayout = () => {
             </div>
             <div>
               <h1 className="font-serif text-lg font-bold tracking-wider text-white">LUXORA</h1>
-              <p className="text-[9px] tracking-widest text-[#C8A96A] uppercase font-semibold">Enterprise Admin</p>
+              <p className="text-[9px] tracking-widest text-[#C8A96A] uppercase font-semibold">Enterprise Suite 2.0</p>
             </div>
           </Link>
         </div>
@@ -103,7 +112,7 @@ const AdminLayout = () => {
         <header className="bg-white/80 backdrop-blur-md border-b border-[#E2D4C9] px-8 py-4 flex items-center justify-between sticky top-0 z-30">
           <div className="flex items-center gap-2 text-xs text-[#6B6B6B]">
             <Sparkles className="w-4 h-4 text-[#C8A96A]" />
-            <span>Maison LUXORA Enterprise Suite v1.0</span>
+            <span>Maison LUXORA Enterprise Suite v2.0</span>
           </div>
 
           <div className="flex items-center gap-4">
