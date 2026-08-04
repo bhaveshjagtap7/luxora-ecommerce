@@ -16,6 +16,18 @@ import cmsRoutes from './routes/cmsRoutes.js';
 import settingsRoutes from './routes/settingsRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 
+// Enterprise Phase 2 Routes
+import analyticsRoutes from './routes/analyticsRoutes.js';
+import builderRoutes from './routes/builderRoutes.js';
+import mediaRoutes from './routes/mediaRoutes.js';
+import notificationRoutes from './routes/notificationRoutes.js';
+import chatRoutes from './routes/chatRoutes.js';
+import loyaltyRoutes from './routes/loyaltyRoutes.js';
+import searchRoutes from './routes/searchRoutes.js';
+import inventoryRoutes from './routes/inventoryRoutes.js';
+import roleRoutes from './routes/roleRoutes.js';
+import securityRoutes from './routes/securityRoutes.js';
+
 import { notFound, errorHandler } from './middleware/errorMiddleware.js';
 
 dotenv.config();
@@ -51,7 +63,7 @@ app.use('/api', limiter);
 
 // Health Check Route
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', message: 'Luxora E-Commerce API is running smoothly.' });
+  res.json({ status: 'ok', message: 'Luxora E-Commerce API is running smoothly with Enterprise Phase 2 Features.' });
 });
 
 // API Routes
@@ -65,6 +77,18 @@ app.use('/api/v1/payments', paymentRoutes);
 app.use('/api/v1/cms', cmsRoutes);
 app.use('/api/v1/settings', settingsRoutes);
 app.use('/api/v1/admin', adminRoutes);
+
+// Enterprise Phase 2 API Endpoints
+app.use('/api/v1/analytics', analyticsRoutes);
+app.use('/api/v1/builder', builderRoutes);
+app.use('/api/v1/media', mediaRoutes);
+app.use('/api/v1/notifications', notificationRoutes);
+app.use('/api/v1/chat', chatRoutes);
+app.use('/api/v1/loyalty', loyaltyRoutes);
+app.use('/api/v1/search', searchRoutes);
+app.use('/api/v1/inventory', inventoryRoutes);
+app.use('/api/v1/roles', roleRoutes);
+app.use('/api/v1/security', securityRoutes);
 
 // Global Error Handling
 app.use(notFound);
