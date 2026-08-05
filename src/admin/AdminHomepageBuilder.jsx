@@ -6,6 +6,8 @@ import {
   Eye,
   Send,
   Plus,
+  Copy,
+  RotateCcw,
   CheckCircle,
   Image as ImageIcon,
   Video,
@@ -15,13 +17,17 @@ import {
   RefreshCw,
   X
 } from 'lucide-react';
+import { useToast } from '../context/ToastContext';
 
 export default function AdminHomepageBuilder() {
+  const { showToast } = useToast();
   const [sections, setSections] = useState([]);
   const [loading, setLoading] = useState(true);
   const [publishing, setPublishing] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState('layout');
+  const [blockModal, setBlockModal] = useState(false);
+  const [newTitle, setNewTitle] = useState('');
+  const [newSubtitle, setNewSubtitle] = useState('');
 
   const fetchLayout = async () => {
     try {
@@ -50,7 +56,6 @@ export default function AdminHomepageBuilder() {
     updated[index] = updated[newIndex];
     updated[newIndex] = temp;
 
-    // Update display orders
     const reordered = updated.map((sec, idx) => ({ ...sec, displayOrder: idx + 1 }));
     setSections(reordered);
   };
@@ -67,6 +72,56 @@ export default function AdminHomepageBuilder() {
     );
   };
 
+  const handleCreateBlock = async (e) => {
+    e.preventDefault();
+    try {
+      const res = await fetch('/api/v1/builder/block', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: newTitle, subtitle: newSubtitle })
+      });
+      const data = await res.json();
+      if (data.success) {
+        showToast('New block added to layout', 'success');
+        setBlockModal(false);
+        setNewTitle('');
+        setNewSubtitle('');
+        fetchLayout();
+      }
+    } catch (err) {
+      showToast('Failed to create block', 'error');
+    }
+  };
+
+  const handleDuplicateBlock = async (id) => {
+    try {
+      const res = await fetch(`/api/v1/builder/block/${id}/duplicate`, { method: 'POST' });
+      const data = await res.json();
+      if (data.success) {
+        showToast('Block duplicated', 'success');
+        fetchLayout();
+      }
+    } catch (err) {
+      showToast('Failed to duplicate block', 'error');
+    }
+  };
+
+  const handleRollback = async () => {
+    if (!confirm('Are you sure you want to rollback homepage layout to the previous published version?')) return;
+    try {
+      const res = await fetch('/api/v1/builder/rollback', { method: 'POST' });
+      const data = await res.json();
+      if (data.success) {
+        showToast('Homepage layout rolled back', 'success');
+        fetchLayout();
+      } else {
+        showToast(data.message || 'Rollback unavailable', 'error');
+      }
+    } catch (err) {
+      showToast('Failed to execute rollback', 'error');
+    }
+  };
+
   const publishChanges = async () => {
     setPublishing(true);
     try {
@@ -77,10 +132,10 @@ export default function AdminHomepageBuilder() {
       });
       const data = await res.json();
       if (data.success) {
-        alert('Homepage changes published live successfully!');
+        showToast('Homepage changes published live successfully!', 'success');
       }
     } catch (err) {
-      alert('Failed to publish changes.');
+      showToast('Failed to publish changes.', 'error');
     } finally {
       setPublishing(false);
     }
@@ -90,7 +145,7 @@ export default function AdminHomepageBuilder() {
     return (
       <div className="p-12 text-center flex flex-col items-center justify-center">
         <RefreshCw className="w-8 h-8 text-[#C8A96A] animate-spin mb-4" />
-        <p className="text-sm font-serif text-[#8C733E]">Loading Homepage Builder Studio...</p>
+        <p className="text-sm font-serif text-[#8C733E]">Loading Visual Homepage Builder Studio...</p>
       </div>
     );
   }
@@ -102,18 +157,35 @@ export default function AdminHomepageBuilder() {
         <div>
           <div className="flex items-center gap-2">
             <Sliders className="w-5 h-5 text-[#C8A96A]" />
-            <h1 className="font-serif text-2xl font-bold text-[#111111]">Drag & Drop Homepage Builder</h1>
+            <h1 className="font-serif text-2xl font-bold text-[#111111]">Drag & Drop Visual Page Builder</h1>
           </div>
-          <p className="text-xs text-[#6B6B6B] mt-1">Customize section order, hero media, promos, and CTA buttons in real-time.</p>
+          <p className="text-xs text-[#6B6B6B] mt-1">Reorder, enable/disable, create custom blocks, duplicate & publish homepage live.</p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flex-wrap">
+          <button
+            onClick={handleRollback}
+            className="px-3.5 py-2.5 bg-white border border-[#E2D4C9] text-[#111111] hover:bg-gray-100 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm"
+            title="Rollback to previous version"
+          >
+            <RotateCcw className="w-4 h-4 text-amber-600" />
+            <span>Rollback</span>
+          </button>
+
+          <button
+            onClick={() => setBlockModal(true)}
+            className="px-3.5 py-2.5 bg-white border border-[#E2D4C9] text-[#111111] hover:bg-[#FAF8F5] rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm"
+          >
+            <Plus className="w-4 h-4 text-[#C8A96A]" />
+            <span>Add Block</span>
+          </button>
+
           <button
             onClick={() => setPreviewOpen(true)}
-            className="px-4 py-2.5 bg-white border border-[#E2D4C9] text-[#111111] hover:bg-[#FAF8F5] rounded-xl text-xs font-bold flex items-center gap-2 transition-all shadow-sm"
+            className="px-3.5 py-2.5 bg-white border border-[#E2D4C9] text-[#111111] hover:bg-[#FAF8F5] rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm"
           >
             <Eye className="w-4 h-4 text-[#C8A96A]" />
-            <span>Live Preview</span>
+            <span>Preview</span>
           </button>
 
           <button
@@ -139,7 +211,7 @@ export default function AdminHomepageBuilder() {
             }`}
           >
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-              {/* Order & Reorder Buttons */}
+              {/* Order & Reorder Controls */}
               <div className="flex items-center gap-4">
                 <div className="w-9 h-9 rounded-xl bg-[#111111] text-[#C8A96A] font-bold flex items-center justify-center text-xs shadow-sm">
                   #{index + 1}
@@ -168,11 +240,12 @@ export default function AdminHomepageBuilder() {
               </div>
 
               {/* Action Controls */}
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2">
                 <button
                   onClick={() => moveSection(index, 'up')}
                   disabled={index === 0}
                   className="p-2 rounded-lg bg-[#FAF8F5] border border-[#E2D4C9] hover:bg-[#C8A96A] hover:text-white disabled:opacity-30 transition-all"
+                  title="Move Up"
                 >
                   <ArrowUp className="w-4 h-4" />
                 </button>
@@ -180,8 +253,16 @@ export default function AdminHomepageBuilder() {
                   onClick={() => moveSection(index, 'down')}
                   disabled={index === sections.length - 1}
                   className="p-2 rounded-lg bg-[#FAF8F5] border border-[#E2D4C9] hover:bg-[#C8A96A] hover:text-white disabled:opacity-30 transition-all"
+                  title="Move Down"
                 >
                   <ArrowDown className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => handleDuplicateBlock(sec.id)}
+                  className="p-2 rounded-lg bg-[#FAF8F5] border border-[#E2D4C9] hover:bg-[#111111] hover:text-[#C8A96A] transition-all"
+                  title="Duplicate Block"
+                >
+                  <Copy className="w-4 h-4" />
                 </button>
 
                 <button
@@ -197,6 +278,48 @@ export default function AdminHomepageBuilder() {
           </div>
         ))}
       </div>
+
+      {/* Add New Block Modal */}
+      {blockModal && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+          <form onSubmit={handleCreateBlock} className="bg-white max-w-md w-full rounded-3xl p-6 space-y-4 border border-[#C8A96A] shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[#E2D4C9] pb-3">
+              <h3 className="font-serif text-lg font-bold text-[#111111]">Create New Layout Block</h3>
+              <button type="button" onClick={() => setBlockModal(false)}><X className="w-5 h-5 text-[#8C733E]" /></button>
+            </div>
+
+            <div>
+              <label className="text-xs font-bold text-[#111111] block mb-1">Block Title</label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. VIP Private Collection"
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+                className="w-full px-3 py-2 bg-[#FAF8F5] border border-[#E2D4C9] rounded-xl text-xs"
+              />
+            </div>
+
+            <div>
+              <label className="text-xs font-bold text-[#111111] block mb-1">Subtitle</label>
+              <input
+                type="text"
+                placeholder="e.g. Curated for distinguished clientele"
+                value={newSubtitle}
+                onChange={(e) => setNewSubtitle(e.target.value)}
+                className="w-full px-3 py-2 bg-[#FAF8F5] border border-[#E2D4C9] rounded-xl text-xs"
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="w-full py-3 bg-[#C8A96A] text-[#111111] font-bold rounded-xl text-xs uppercase"
+            >
+              Add Block To Homepage
+            </button>
+          </form>
+        </div>
+      )}
 
       {/* Live Preview Modal */}
       {previewOpen && (
