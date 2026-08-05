@@ -3,7 +3,8 @@ import {
   getInventoryOverview,
   createStockTransfer,
   createSupplier,
-  createPurchaseOrder
+  createPurchaseOrder,
+  generateSKUCode
 } from '../controllers/inventoryController.js';
 import { protect, authorize } from '../middleware/authMiddleware.js';
 
@@ -16,5 +17,6 @@ router.get('/overview', getInventoryOverview);
 router.post('/transfer', createStockTransfer);
 router.post('/supplier', createSupplier);
 router.post('/purchase-order', createPurchaseOrder);
+router.get('/sku-generator', generateSKUCode);
 
 export default router;

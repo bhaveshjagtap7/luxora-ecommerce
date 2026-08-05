@@ -7,7 +7,6 @@ export const getInventoryOverview = async (req, res) => {
     });
 
     if (warehouses.length === 0) {
-      // Seed default warehouses
       await prisma.warehouse.createMany({
         data: [
           { name: 'Maison LUXORA Flagship Vault', code: 'WH-MAIN-NY', address: 'Fifth Avenue 742', city: 'New York', state: 'NY', country: 'United States', isMain: true },
@@ -87,7 +86,6 @@ export const createStockTransfer = async (req, res) => {
       }
     });
 
-    // Log movement
     await prisma.inventoryLog.create({
       data: {
         productId,
@@ -122,7 +120,6 @@ export const createSupplier = async (req, res) => {
 export const createPurchaseOrder = async (req, res) => {
   try {
     const { supplierId, warehouseId, totalAmount, expectedDate, items } = req.body;
-
     const poNumber = `PO-${Math.floor(100000 + Math.random() * 900000)}`;
 
     const po = await prisma.purchaseOrder.create({
@@ -149,5 +146,16 @@ export const createPurchaseOrder = async (req, res) => {
   } catch (error) {
     console.error('Create PO Error:', error);
     res.status(500).json({ success: false, message: 'Failed to create purchase order.' });
+  }
+};
+
+export const generateSKUCode = async (req, res) => {
+  try {
+    const { categoryCode = 'LUX', brandCode = 'AT' } = req.query;
+    const random = Math.floor(1000 + Math.random() * 9000);
+    const sku = `${categoryCode.toUpperCase()}-${brandCode.toUpperCase()}-${random}`;
+    res.json({ success: true, sku });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
   }
 };
