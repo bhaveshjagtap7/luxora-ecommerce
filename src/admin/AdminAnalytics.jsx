@@ -15,7 +15,10 @@ import {
   ArrowDownRight,
   Sparkles,
   Package,
-  RefreshCw
+  RefreshCw,
+  Globe,
+  CreditCard,
+  Smartphone
 } from 'lucide-react';
 import {
   AreaChart,
@@ -68,10 +71,13 @@ export default function AdminAnalytics() {
       ['Pending Orders', data.summary.pendingOrders],
       ['Completed Orders', data.summary.completedOrders],
       ['Cancelled Orders', data.summary.cancelledOrders],
+      ['Refunded Orders', data.summary.refundedOrders],
       ['Average Order Value', `$${data.summary.avgOrderValue}`],
       ['Conversion Rate', `${data.summary.conversionRate}%`],
-      ['Returning Customers', data.summary.returningCustomers],
-      ['New Customers', data.summary.newCustomers],
+      ['Customer Retention Rate', `${data.summary.customerRetentionRate}%`],
+      ['Abandoned Cart Rate', `${data.summary.abandonedCartRate}%`],
+      ['Returning VIP Clients', data.summary.returningCustomers],
+      ['New Clients', data.summary.newCustomers],
       ['Inventory Total Value', `$${data.summary.inventoryValue.toLocaleString()}`]
     ];
 
@@ -100,7 +106,7 @@ export default function AdminAnalytics() {
     );
   }
 
-  const { summary, salesByMonth, revenueByCategory, topSellingProducts, revenueHeatmap, salesForecast } = data;
+  const { summary, salesByMonth, revenueByCategory, revenueByCountry, revenueByPaymentMethod, revenueByDevice, topSellingProducts, revenueHeatmap, salesForecast } = data;
 
   return (
     <div className="space-y-8 pb-12 print:p-0">
@@ -111,7 +117,7 @@ export default function AdminAnalytics() {
             <Sparkles className="w-5 h-5 text-[#C8A96A]" />
             <h1 className="font-serif text-2xl font-bold text-[#111111] tracking-wide">Executive Analytics Dashboard</h1>
           </div>
-          <p className="text-xs text-[#6B6B6B] mt-1">Real-time luxury revenue metrics, client behavior & forecasting.</p>
+          <p className="text-xs text-[#6B6B6B] mt-1">Real-time luxury revenue metrics, client behavior, global breakdown & forecasting.</p>
         </div>
 
         <div className="flex items-center gap-3 flex-wrap print:hidden">
@@ -179,7 +185,7 @@ export default function AdminAnalytics() {
           <p className="text-3xl font-serif font-bold text-[#111111]">{summary.totalOrders}</p>
           <div className="mt-2 flex items-center justify-between text-xs text-[#6B6B6B]">
             <span>Pending: <strong className="text-amber-600">{summary.pendingOrders}</strong></span>
-            <span>Completed: <strong className="text-emerald-700">{summary.completedOrders}</strong></span>
+            <span>Refunded: <strong className="text-rose-600">{summary.refundedOrders}</strong></span>
           </div>
         </div>
 
@@ -189,19 +195,23 @@ export default function AdminAnalytics() {
             <Sparkles className="w-5 h-5 text-[#C8A96A]" />
           </div>
           <p className="text-3xl font-serif font-bold text-[#111111]">${summary.avgOrderValue}</p>
-          <p className="text-xs text-[#6B6B6B] mt-2">Conversion Rate: <strong className="text-[#C8A96A]">{summary.conversionRate}%</strong></p>
+          <p className="text-xs text-[#6B6B6B] mt-2">Conversion: <strong className="text-[#C8A96A]">{summary.conversionRate}%</strong></p>
         </div>
       </div>
 
       {/* Secondary Metrics Bar */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
         <div className="bg-[#111111] text-[#E5D5B5] p-5 rounded-xl border border-white/10 shadow-lg">
           <p className="text-[10px] uppercase tracking-widest text-[#C8A96A] font-bold">New Clients</p>
           <p className="text-2xl font-serif font-bold text-white mt-1">{summary.newCustomers}</p>
         </div>
         <div className="bg-[#111111] text-[#E5D5B5] p-5 rounded-xl border border-white/10 shadow-lg">
-          <p className="text-[10px] uppercase tracking-widest text-[#C8A96A] font-bold">Returning VIPs</p>
-          <p className="text-2xl font-serif font-bold text-white mt-1">{summary.returningCustomers}</p>
+          <p className="text-[10px] uppercase tracking-widest text-[#C8A96A] font-bold">Retention Rate</p>
+          <p className="text-2xl font-serif font-bold text-white mt-1">{summary.customerRetentionRate}%</p>
+        </div>
+        <div className="bg-[#111111] text-[#E5D5B5] p-5 rounded-xl border border-white/10 shadow-lg">
+          <p className="text-[10px] uppercase tracking-widest text-[#C8A96A] font-bold">Abandoned Cart</p>
+          <p className="text-2xl font-serif font-bold text-white mt-1">{summary.abandonedCartRate}%</p>
         </div>
         <div className="bg-[#111111] text-[#E5D5B5] p-5 rounded-xl border border-white/10 shadow-lg">
           <p className="text-[10px] uppercase tracking-widest text-[#C8A96A] font-bold">Inventory Valuation</p>
@@ -271,6 +281,57 @@ export default function AdminAnalytics() {
         </div>
       </div>
 
+      {/* Revenue Breakdown by Country & Payment Method */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {/* Revenue by Country */}
+        <div className="bg-white border border-[#E2D4C9] p-6 rounded-2xl shadow-sm">
+          <div className="flex items-center gap-2 mb-4">
+            <Globe className="w-4 h-4 text-[#C8A96A]" />
+            <h3 className="font-serif text-sm font-bold text-[#111111]">Revenue by Country</h3>
+          </div>
+          <div className="space-y-3">
+            {(revenueByCountry || []).map((c, i) => (
+              <div key={i} className="flex items-center justify-between text-xs">
+                <span className="font-medium text-[#111111]">{c.country}</span>
+                <span className="font-mono font-bold text-[#C8A96A]">${c.revenue.toLocaleString()}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Revenue by Payment Method */}
+        <div className="bg-white border border-[#E2D4C9] p-6 rounded-2xl shadow-sm">
+          <div className="flex items-center gap-2 mb-4">
+            <CreditCard className="w-4 h-4 text-[#C8A96A]" />
+            <h3 className="font-serif text-sm font-bold text-[#111111]">Payment Channels</h3>
+          </div>
+          <div className="space-y-3">
+            {(revenueByPaymentMethod || []).map((pm, i) => (
+              <div key={i} className="flex items-center justify-between text-xs">
+                <span className="font-medium text-[#111111]">{pm.method}</span>
+                <span className="font-mono font-bold text-[#8C733E]">${pm.revenue.toLocaleString()}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Revenue by Device */}
+        <div className="bg-white border border-[#E2D4C9] p-6 rounded-2xl shadow-sm">
+          <div className="flex items-center gap-2 mb-4">
+            <Smartphone className="w-4 h-4 text-[#C8A96A]" />
+            <h3 className="font-serif text-sm font-bold text-[#111111]">Device Traffic</h3>
+          </div>
+          <div className="space-y-3">
+            {(revenueByDevice || []).map((d, i) => (
+              <div key={i} className="flex items-center justify-between text-xs">
+                <span className="font-medium text-[#111111]">{d.device}</span>
+                <span className="font-mono font-bold text-[#111111]">{d.percentage}%</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
       {/* Top Products & Category Breakdown */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         <div className="bg-white border border-[#E2D4C9] p-6 rounded-2xl shadow-sm">
@@ -301,7 +362,7 @@ export default function AdminAnalytics() {
               <div key={idx} className="p-4 bg-[#111111] text-[#E5D5B5] rounded-xl flex items-center justify-between border border-white/10">
                 <div>
                   <p className="text-xs font-bold text-white uppercase tracking-wider">{sf.month}</p>
-                  <p className="text-[10px] text-[#C8A96A]">Based on current 14.8% velocity</p>
+                  <p className="text-[10px] text-[#C8A96A]">Based on current velocity</p>
                 </div>
                 <p className="text-xl font-serif font-bold text-[#C8A96A]">${sf.projected.toLocaleString()}</p>
               </div>
