@@ -26,6 +26,9 @@ export const protect = async (req, res, next) => {
         isVerified: true,
         avatar: true,
         phone: true,
+        userRoles: {
+          include: { role: true }
+        }
       },
     });
 
@@ -65,12 +68,49 @@ export const optionalAuth = async (req, res, next) => {
 
 export const authorize = (...roles) => {
   return (req, res, next) => {
-    if (!req.user || !roles.includes(req.user.role)) {
-      return res.status(403).json({
-        success: false,
-        message: `Role (${req.user ? req.user.role : 'Guest'}) is not permitted to access this resource.`,
-      });
+    if (!req.user) {
+      return res.status(403).json({ success: false, message: 'Authorization required.' });
     }
-    next();
+    if (req.user.role === 'ADMIN' || req.user.role === 'SUPER_ADMIN' || roles.includes(req.user.role)) {
+      return next();
+    }
+    return res.status(403).json({
+      success: false,
+      message: `Role (${req.user.role}) is not permitted to access this resource.`,
+    });
+  };
+};
+
+export const requirePermission = (permissionKey) => {
+  return (req, res, next) => {
+    if (!req.user) return res.status(403).json({ success: false, message: 'Permission denied.' });
+
+    // ADMIN has all permissions
+    if (req.user.role === 'ADMIN' || req.user.role === 'SUPER_ADMIN') return next();
+
+    // Check userRoles permission strings
+    let hasPerm = false;
+    if (req.user.userRoles) {
+      for (const ur of req.user.userRoles) {
+        if (ur.role && ur.role.permissions) {
+          try {
+            const perms = JSON.parse(ur.role.permissions);
+            if (Array.isArray(perms) && perms.includes(permissionKey)) {
+              hasPerm = true;
+              break;
+            }
+          } catch (e) {
+            if (ur.role.permissions === permissionKey) hasPerm = true;
+          }
+        }
+      }
+    }
+
+    if (hasPerm) return next();
+
+    return res.status(403).json({
+      success: false,
+      message: `Permission '${permissionKey}' is required for this action.`
+    });
   };
 };
