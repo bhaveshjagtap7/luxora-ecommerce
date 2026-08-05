@@ -232,6 +232,8 @@ model ProductReview {
   rating     Int      @default(5)
   title      String?
   comment    String
+  images     String?  // JSON string array of image URLs
+  videoUrl   String?
   isApproved Boolean  @default(true)
   createdAt  DateTime @default(now())
 }
@@ -420,16 +422,20 @@ model AuditLog {
 }
 
 model SupportTicket {
-  id           String   @id @default(uuid())
-  ticketNumber String   @unique
-  userId       String
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  subject      String
-  message      String
-  status       String   @default("OPEN") // OPEN, IN_PROGRESS, CLOSED
-  priority     String   @default("MEDIUM") // LOW, MEDIUM, HIGH
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id            String   @id @default(uuid())
+  ticketNumber  String   @unique
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject       String
+  message       String
+  category      String   @default("General") // General, Orders, Shipping, Refund, Product
+  status        String   @default("OPEN") // OPEN, IN_PROGRESS, RESOLVED, CLOSED
+  priority      String   @default("MEDIUM") // LOW, MEDIUM, HIGH, URGENT
+  assignedTo    String?  // Staff name or ID
+  internalNotes String?
+  attachment    String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 }
 
 // ========================================================

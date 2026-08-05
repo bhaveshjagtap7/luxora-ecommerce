@@ -5,12 +5,53 @@ const { PrismaClient } = pkg;
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log('🌱 Starting Luxora Database Seeding...');
+  console.log('🌱 Starting Enterprise Luxora Database Seeding...');
 
-  // 1. Create Default Users (Admin, Manager, Customer)
+  // 1. Create Default Passwords
   const adminPassword = await bcrypt.hash('Admin@123', 10);
   const customerPassword = await bcrypt.hash('Customer@123', 10);
 
+  // 2. Create Roles with Granular Permissions Matrix
+  const rolesData = [
+    {
+      name: 'Super Admin',
+      description: 'Full unmitigated enterprise platform access & configuration rights',
+      permissions: JSON.stringify(['analytics:read', 'products:write', 'orders:write', 'inventory:write', 'cms:write', 'chat:write', 'roles:write', 'security:write'])
+    },
+    {
+      name: 'Store Manager',
+      description: 'Operational catalog, order fulfillment & customer support authority',
+      permissions: JSON.stringify(['analytics:read', 'products:write', 'orders:write', 'chat:write'])
+    },
+    {
+      name: 'Inventory Manager',
+      description: 'Multi-vault logistics, purchase orders, transfers & barcode tracking',
+      permissions: JSON.stringify(['inventory:write', 'products:write'])
+    },
+    {
+      name: 'Support Executive',
+      description: 'Client concierge live chat & support ticket resolution',
+      permissions: JSON.stringify(['chat:write', 'orders:write'])
+    },
+    {
+      name: 'Content Manager',
+      description: 'Homepage visual builder, CMS banners, editorial & media library',
+      permissions: JSON.stringify(['cms:write'])
+    }
+  ];
+
+  const roleMap = {};
+  for (const r of rolesData) {
+    const createdRole = await prisma.role.upsert({
+      where: { name: r.name },
+      update: { permissions: r.permissions },
+      create: r
+    });
+    roleMap[r.name] = createdRole.id;
+  }
+  console.log('✅ Enterprise Roles & RBAC Matrix initialized.');
+
+  // 3. Create Default Users
   const admin = await prisma.user.upsert({
     where: { email: 'admin@luxora.com' },
     update: {},
@@ -21,6 +62,10 @@ async function main() {
       role: 'ADMIN',
       isVerified: true,
       phone: '+1 (555) 987-6543',
+      rewardPoints: 12500,
+      walletBalance: 2500.0,
+      vipTier: 'VIP',
+      referralCode: 'LUX-SOVEREIGN'
     },
   });
 
@@ -34,6 +79,10 @@ async function main() {
       role: 'MANAGER',
       isVerified: true,
       phone: '+1 (555) 456-7890',
+      rewardPoints: 3400,
+      walletBalance: 500.0,
+      vipTier: 'GOLD',
+      referralCode: 'LUX-ROSTOVA'
     },
   });
 
@@ -47,12 +96,29 @@ async function main() {
       role: 'CUSTOMER',
       isVerified: true,
       phone: '+1 (555) 123-4567',
+      rewardPoints: 4800,
+      walletBalance: 1200.0,
+      vipTier: 'PLATINUM',
+      referralCode: 'GENEVIEVE-VIP'
     },
   });
 
-  console.log('✅ Users created: Admin (admin@luxora.com), Manager (manager@luxora.com), Customer (customer@luxora.com)');
+  // Assign user roles
+  await prisma.userRole.upsert({
+    where: { userId_roleId: { userId: admin.id, roleId: roleMap['Super Admin'] } },
+    update: {},
+    create: { userId: admin.id, roleId: roleMap['Super Admin'] }
+  });
 
-  // 2. Create Default Address for Customer
+  await prisma.userRole.upsert({
+    where: { userId_roleId: { userId: manager.id, roleId: roleMap['Store Manager'] } },
+    update: {},
+    create: { userId: manager.id, roleId: roleMap['Store Manager'] }
+  });
+
+  console.log('✅ Default Administrative Users & VIP Clients seeded.');
+
+  // 4. Create Address
   await prisma.address.create({
     data: {
       userId: customer.id,
@@ -69,7 +135,7 @@ async function main() {
     },
   });
 
-  // 3. Create Categories
+  // 5. Categories
   const categoriesData = [
     { name: 'Men', slug: 'men', description: 'Haute couture tailored menswear and knitwear', image: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?q=80&w=800&auto=format&fit=crop', isFeatured: true, displayOrder: 1 },
     { name: 'Women', slug: 'women', description: 'Atelier evening gowns, trench coats and refined wear', image: 'https://images.unsplash.com/photo-1483985988355-763728e1935b?q=80&w=800&auto=format&fit=crop', isFeatured: true, displayOrder: 2 },
@@ -89,7 +155,7 @@ async function main() {
     categoryMap[cat.slug] = created.id;
   }
 
-  // 4. Create Brands
+  // 6. Brands
   const brandsData = [
     { name: 'LUXORA Atelier', slug: 'luxora-atelier', isFeatured: true, logo: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=200&auto=format&fit=crop' },
     { name: 'Sovereign Milan', slug: 'sovereign-milan', isFeatured: true, logo: 'https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?q=80&w=200&auto=format&fit=crop' },
@@ -107,7 +173,7 @@ async function main() {
     brandMap[b.slug] = created.id;
   }
 
-  // 5. Create Collections
+  // 7. Collections
   const collectionsData = [
     { name: 'Spring / Summer 2026', slug: 'ss-2026', isFeatured: true, banner: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?q=80&w=1200&auto=format&fit=crop' },
     { name: 'Royal Heritage Collection', slug: 'royal-heritage', isFeatured: true, banner: 'https://images.unsplash.com/photo-1445205170230-053b83016050?q=80&w=1200&auto=format&fit=crop' }
@@ -123,7 +189,7 @@ async function main() {
     collectionMap[col.slug] = created.id;
   }
 
-  // 6. Create Products & Variants
+  // 8. Products & Variants
   const PRODUCTS = [
     {
       sku: 'LUX-001',
@@ -296,6 +362,7 @@ async function main() {
     }
   ];
 
+  const createdProductsList = [];
   for (const p of PRODUCTS) {
     const { categorySlug, brandSlug, collectionSlug, images, variants, ...prodData } = p;
     const createdProduct = await prisma.product.upsert({
@@ -306,14 +373,11 @@ async function main() {
         categoryId: categoryMap[categorySlug],
         brandId: brandMap[brandSlug],
         collectionId: collectionMap[collectionSlug],
-        images: {
-          create: images
-        },
-        variants: {
-          create: variants
-        }
+        images: { create: images },
+        variants: { create: variants }
       }
     });
+    createdProductsList.push(createdProduct);
 
     await prisma.productReview.create({
       data: {
@@ -322,71 +386,228 @@ async function main() {
         rating: 5,
         title: 'Breathtaking Elegance',
         comment: 'The quality of craftsmanship surpasses all expectation. Prompt delivery and exquisite packaging.',
+        images: JSON.stringify(['https://images.unsplash.com/photo-1584917865442-de89df76afd3?q=80&w=600&auto=format&fit=crop']),
         isApproved: true
       }
     });
   }
-  console.log('✅ Products, images, variants, and reviews created.');
+  console.log('✅ Products, variants, and reviews initialized.');
 
-  // 7. Create Coupons
+  // 9. Multi-Warehouse Infrastructure
+  const warehousesData = [
+    { name: 'Flagship Vault NYC', code: 'WH-NYC-01', address: '740 Park Avenue, Suite 100', city: 'New York', state: 'NY', country: 'United States', isMain: true },
+    { name: 'Milan Distribution Hub', code: 'WH-MXP-02', address: 'Via Montenapoleone 8', city: 'Milan', state: 'Lombardy', country: 'Italy', isMain: false },
+    { name: 'Paris Atelier Logistics', code: 'WH-CDG-03', address: 'Place Vendôme 15', city: 'Paris', state: 'Île-de-France', country: 'France', isMain: false }
+  ];
+
+  const warehouseMap = {};
+  for (const wh of warehousesData) {
+    const createdWh = await prisma.warehouse.upsert({
+      where: { code: wh.code },
+      update: {},
+      create: wh
+    });
+    warehouseMap[wh.code] = createdWh.id;
+  }
+
+  // Stock Transfer
+  if (createdProductsList.length > 0) {
+    await prisma.stockTransfer.upsert({
+      where: { transferNumber: 'TRF-2026-001' },
+      update: {},
+      create: {
+        transferNumber: 'TRF-2026-001',
+        fromWarehouseId: warehouseMap['WH-NYC-01'],
+        toWarehouseId: warehouseMap['WH-MXP-02'],
+        productId: createdProductsList[0].id,
+        quantity: 5,
+        status: 'COMPLETED',
+        notes: 'Replenishing Milan boutique stock prior to Fashion Week.'
+      }
+    });
+  }
+  console.log('✅ Multi-warehouse vaults and inter-vault transfers initialized.');
+
+  // 10. Suppliers & Purchase Orders
+  let supplier = await prisma.supplier.findFirst({ where: { email: 'orders@tuscanleather.it' } });
+  if (!supplier) {
+    supplier = await prisma.supplier.create({
+      data: {
+        name: 'Tuscan Leatherworks S.p.A.',
+        contactPerson: 'Marco Bellini',
+        email: 'orders@tuscanleather.it',
+        phone: '+39 055 987654',
+        address: 'Via Chiantigiana 42, Florence, Italy'
+      }
+    });
+  }
+
+  if (createdProductsList.length > 2) {
+    await prisma.purchaseOrder.upsert({
+      where: { poNumber: 'PO-2026-8801' },
+      update: {},
+      create: {
+        poNumber: 'PO-2026-8801',
+        supplierId: supplier.id,
+        warehouseId: warehouseMap['WH-NYC-01'],
+        status: 'ORDERED',
+        totalAmount: 18500.0,
+        expectedDate: new Date('2026-09-15'),
+        items: {
+          create: [
+            {
+              productId: createdProductsList[2].id,
+              productName: 'Monogram Calfskin Tote Bag',
+              unitCost: 1100.0,
+              quantityOrdered: 15,
+              quantityReceived: 0
+            }
+          ]
+        }
+      }
+    });
+  }
+
+  // 11. Support System (Tickets & Live Chat)
+  await prisma.supportTicket.upsert({
+    where: { ticketNumber: 'TCK-99201' },
+    update: {},
+    create: {
+      ticketNumber: 'TCK-99201',
+      userId: customer.id,
+      subject: 'Custom Sizing Query for Cashmere Coat',
+      message: 'Does the Sovereign Overcoat fit true to size for layering over tailored jackets?',
+      category: 'Product',
+      status: 'IN_PROGRESS',
+      priority: 'HIGH',
+      assignedTo: 'Elena Rostova',
+      internalNotes: 'VIP Platinum Client. Advise recommending size M for structured layering.'
+    }
+  });
+
+  const existingChat = await prisma.chatRoom.findFirst({ where: { customerEmail: customer.email } });
+  if (!existingChat) {
+    await prisma.chatRoom.create({
+      data: {
+        userId: customer.id,
+        customerName: customer.name,
+        customerEmail: customer.email,
+        status: 'ACTIVE',
+        lastMessage: 'Thank you for assisting with my Private Atelier appointment.',
+        messages: {
+          create: [
+            { senderType: 'CUSTOMER', senderName: 'Genevieve Laurent', text: 'Hello, I would like to schedule a private styling session at the NYC Flagship.' },
+            { senderType: 'ADMIN', senderName: 'Maison LUXORA Concierge', text: 'Good day Mme. Laurent. We are honored to accommodate you. Our Senior Stylist is ready for your arrival.' }
+          ]
+        }
+      }
+    });
+  }
+
+  console.log('✅ Support tickets & Live Chat rooms seeded.');
+
+  // 12. Media Library Folders & Files
+  const existingFolder = await prisma.mediaFolder.findFirst({ where: { name: 'Spring Summer 2026 Campaign' } });
+  if (!existingFolder) {
+    await prisma.mediaFolder.create({
+      data: {
+        name: 'Spring Summer 2026 Campaign',
+        files: {
+          create: [
+            { name: 'Hero_Campaign_Beige.jpg', url: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?q=80&w=1200&auto=format&fit=crop', type: 'IMAGE', size: 2450000 },
+            { name: 'Atelier_Lookbook_01.jpg', url: 'https://images.unsplash.com/photo-1445205170230-053b83016050?q=80&w=1200&auto=format&fit=crop', type: 'IMAGE', size: 1980000 }
+          ]
+        }
+      }
+    });
+  }
+
+  // 13. Dynamic Homepage Sections (CMS Page Builder)
+  const homepageSections = [
+    { sectionKey: 'HERO', title: 'The Sovereign Collection', subtitle: 'AUTUMN / WINTER 2026 COUTURE', displayOrder: 1, isEnabled: true },
+    { sectionKey: 'CATEGORIES', title: 'Curated Atelier Categories', subtitle: 'Handcrafted luxury categories', displayOrder: 2, isEnabled: true },
+    { sectionKey: 'PROMO_BANNER', title: 'Private Haute Couture Sale', subtitle: 'Complimentary Express Delivery', displayOrder: 3, isEnabled: true },
+    { sectionKey: 'TRENDING', title: 'Trending Masterpieces', subtitle: 'Most coveted runway pieces', displayOrder: 4, isEnabled: true },
+    { sectionKey: 'FEATURES', title: 'Maison Commitments', subtitle: 'Express delivery, bespoke packaging, 24/7 concierge', displayOrder: 5, isEnabled: true },
+    { sectionKey: 'FEATURED_COLLECTION', title: 'Royal Heritage Collection', subtitle: 'Limited edition releases', displayOrder: 6, isEnabled: true },
+    { sectionKey: 'BEST_SELLERS', title: 'Best Sellers', subtitle: 'Client favorite icons', displayOrder: 7, isEnabled: true },
+    { sectionKey: 'BRAND_STORY', title: 'Heritage & Craftsmanship', subtitle: 'Centuries of Italian leatherworking', displayOrder: 8, isEnabled: true },
+    { sectionKey: 'TESTIMONIALS', title: 'Client Endorsements', subtitle: 'Testimonials from VIP patrons', displayOrder: 9, isEnabled: true },
+    { sectionKey: 'INSTAGRAM', title: 'Maison Feed', subtitle: '@LUXORA_COUTURE', displayOrder: 10, isEnabled: true },
+    { sectionKey: 'NEWSLETTER', title: 'Private Circle Subscription', subtitle: 'Receive exclusive invitations', displayOrder: 11, isEnabled: true }
+  ];
+
+  for (const sec of homepageSections) {
+    await prisma.homepageSection.upsert({
+      where: { sectionKey: sec.sectionKey },
+      update: sec,
+      create: sec
+    });
+  }
+
+  // 14. Notifications & Coupons
+  await prisma.notification.create({
+    data: {
+      userId: customer.id,
+      title: 'Private Sale Access Granted',
+      message: 'As a Platinum VIP member, your exclusive early access code is LUX-VIP2026.',
+      type: 'PROMO',
+      targetRole: 'CUSTOMER'
+    }
+  });
+
   await prisma.coupon.upsert({
     where: { code: 'LUXORA10' },
     update: {},
-    create: {
-      code: 'LUXORA10',
-      discountType: 'PERCENTAGE',
-      discountValue: 10,
-      minPurchase: 500,
-      validUntil: new Date('2030-12-31'),
-      usageLimit: 500,
-      isActive: true
-    }
+    create: { code: 'LUXORA10', discountType: 'PERCENTAGE', discountValue: 10, minPurchase: 500, validUntil: new Date('2030-12-31'), usageLimit: 500 }
   });
 
   await prisma.coupon.upsert({
     where: { code: 'WELCOME100' },
     update: {},
-    create: {
-      code: 'WELCOME100',
-      discountType: 'FIXED',
-      discountValue: 100,
-      minPurchase: 1000,
-      validUntil: new Date('2030-12-31'),
-      usageLimit: 1000,
-      isActive: true
-    }
+    create: { code: 'WELCOME100', discountType: 'FIXED', discountValue: 100, minPurchase: 1000, validUntil: new Date('2030-12-31'), usageLimit: 1000 }
   });
-  console.log('✅ Coupons created.');
 
-  // 8. Create Banners
-  const banners = [
-    {
-      type: 'HERO',
-      title: 'The Sovereign Collection',
-      subtitle: 'AUTUMN / WINTER 2026 COUTURE',
-      image: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?q=80&w=1800&auto=format&fit=crop',
-      link: '/shop',
-      buttonText: 'Explore Collection',
-      isActive: true,
-      displayOrder: 1
-    },
-    {
-      type: 'PROMO',
-      title: 'Private Haute Couture Atelier',
-      subtitle: 'UP TO 20% OFF SELECTED CASHMERE & SILK PIECES',
-      image: 'https://images.unsplash.com/photo-1445205170230-053b83016050?q=80&w=1800&auto=format&fit=crop',
-      link: '/shop?category=women',
-      buttonText: 'Discover Sale',
-      isActive: true,
-      displayOrder: 1
-    }
+  // 15. Create Realistic Sample Orders Across Countries & Payment Methods
+  const orderData = [
+    { orderNumber: 'ORD-2026-9001', userId: customer.id, status: 'DELIVERED', paymentMethod: 'STRIPE', paymentStatus: 'PAID', itemsPrice: 3700, taxPrice: 296, shippingPrice: 0, totalPrice: 3996, shippingAddress: JSON.stringify({ country: 'United States', city: 'New York', line1: '740 Park Ave' }) },
+    { orderNumber: 'ORD-2026-9002', userId: customer.id, status: 'PROCESSING', paymentMethod: 'RAZORPAY', paymentStatus: 'PAID', itemsPrice: 2450, taxPrice: 196, shippingPrice: 0, totalPrice: 2646, shippingAddress: JSON.stringify({ country: 'United Kingdom', city: 'London', line1: '12 Mayfair Sq' }) },
+    { orderNumber: 'ORD-2026-9003', userId: customer.id, status: 'PACKED', paymentMethod: 'WALLET', paymentStatus: 'PAID', itemsPrice: 4950, taxPrice: 396, shippingPrice: 0, totalPrice: 5346, shippingAddress: JSON.stringify({ country: 'France', city: 'Paris', line1: '18 Rue du Faubourg Saint-Honoré' }) },
+    { orderNumber: 'ORD-2026-9004', userId: customer.id, status: 'REFUNDED', paymentMethod: 'STRIPE', paymentStatus: 'REFUNDED', itemsPrice: 1290, taxPrice: 103, shippingPrice: 0, totalPrice: 1393, shippingAddress: JSON.stringify({ country: 'United Arab Emirates', city: 'Dubai', line1: 'Downtown Burj Crown' }) }
   ];
 
-  for (const b of banners) {
-    await prisma.banner.create({ data: b });
+  for (const o of orderData) {
+    const createdOrder = await prisma.order.upsert({
+      where: { orderNumber: o.orderNumber },
+      update: {},
+      create: {
+        ...o,
+        items: {
+          create: [
+            { name: createdProductsList[0].title, sku: createdProductsList[0].sku, price: createdProductsList[0].price, quantity: 1, image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=1000&auto=format&fit=crop' }
+          ]
+        },
+        timeline: {
+          create: [
+            { status: o.status, title: `Order ${o.status}`, description: `Order status recorded as ${o.status}` }
+          ]
+        }
+      }
+    });
   }
 
-  // 9. Create Website Settings
+  // 16. Audit Log Initial Entry
+  await prisma.auditLog.create({
+    data: {
+      userId: admin.id,
+      action: 'SYSTEM_BOOTSTRAP',
+      entity: 'DATABASE',
+      details: 'Enterprise Luxora database seeded with multi-vault inventory, CMS, RBAC, analytics & live chat capability.',
+      ipAddress: '127.0.0.1'
+    }
+  });
+
+  // 17. Website Settings
   await prisma.websiteSetting.upsert({
     where: { key: 'site_config' },
     update: {},
@@ -404,7 +625,7 @@ async function main() {
     }
   });
 
-  console.log('🎉 Luxora Database Seeding Completed Successfully!');
+  console.log('🎉 Luxora Enterprise Database Seeding Completed Successfully!');
 }
 
 main()
