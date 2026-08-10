@@ -1,12 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   MessageSquare,
   Send,
-  User,
-  Clock,
-  CheckCheck,
-  Sparkles,
-  Search,
   Circle,
   RefreshCw
 } from 'lucide-react';
@@ -18,7 +13,7 @@ export default function AdminLiveChat() {
   const [text, setText] = useState('');
   const [loading, setLoading] = useState(true);
 
-  const fetchRooms = async () => {
+  const fetchRooms = useCallback(async () => {
     try {
       const res = await fetch('/api/v1/chat/admin/rooms');
       const data = await res.json();
@@ -33,7 +28,7 @@ export default function AdminLiveChat() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedRoom]);
 
   const fetchMessages = async (roomId) => {
     try {
@@ -51,7 +46,7 @@ export default function AdminLiveChat() {
     fetchRooms();
     const interval = setInterval(fetchRooms, 4000);
     return () => clearInterval(interval);
-  }, []);
+  }, [fetchRooms]);
 
   useEffect(() => {
     if (selectedRoom) {
