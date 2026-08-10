@@ -10,8 +10,8 @@
     "preview": "vite preview",
     "server": "node server/src/index.js",
     "dev:full": "concurrently \"npm run dev\" \"npm run server\"",
-    "prisma:generate": "prisma generate --schema=server/prisma/schema.prisma",
-    "prisma:push": "prisma db push --schema=server/prisma/schema.prisma",
+    "prisma:generate": "npx prisma@6.3.1 generate --schema=server/prisma/schema.prisma",
+    "prisma:push": "npx prisma@6.3.1 db push --schema=server/prisma/schema.prisma",
     "prisma:seed": "node server/prisma/seed.js"
   },
   "dependencies": {

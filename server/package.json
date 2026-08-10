@@ -6,8 +6,8 @@
   "scripts": {
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
-    "prisma:generate": "prisma generate",
-    "prisma:push": "prisma db push",
+    "prisma:generate": "npx prisma@6.3.1 generate",
+    "prisma:push": "npx prisma@6.3.1 db push",
     "prisma:seed": "node prisma/seed.js"
   },
   "dependencies": {
