@@ -315,6 +315,69 @@ export default function AdminInventory() {
         </div>
       </div>
 
+      {/* Stock Transfers History & Inventory Activity Log Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        {/* Inter-Vault Stock Transfers */}
+        <div className="bg-white rounded-2xl border border-[#E2D4C9] p-6 shadow-sm">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="font-serif text-lg font-bold text-[#111111]">Inter-Vault Stock Transfers</h2>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#C8A96A] bg-[#FAF8F5] px-2.5 py-1 rounded-full border border-[#E2D4C9]">
+              {stockTransfers?.length || 0} Transfers
+            </span>
+          </div>
+          <div className="space-y-3">
+            {(!stockTransfers || stockTransfers.length === 0) ? (
+              <p className="text-xs text-[#6B6B6B] italic">No recent vault transfers logged.</p>
+            ) : (
+              stockTransfers.map(st => (
+                <div key={st.id} className="p-3 bg-[#FAF8F5] border border-[#E2D4C9] rounded-xl flex items-center justify-between">
+                  <div>
+                    <p className="text-xs font-mono font-bold text-[#111111]">{st.transferNumber}</p>
+                    <p className="text-[10px] text-[#6B6B6B]">
+                      From: {st.fromWarehouse?.name} &rarr; To: {st.toWarehouse?.name}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-xs font-bold text-[#C8A96A]">{st.quantity} Units</span>
+                    <p className="text-[9px] uppercase font-bold text-emerald-700">{st.status}</p>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Inventory Logs */}
+        <div className="bg-white rounded-2xl border border-[#E2D4C9] p-6 shadow-sm">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="font-serif text-lg font-bold text-[#111111]">Stock Movement Activity Log</h2>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#C8A96A] bg-[#FAF8F5] px-2.5 py-1 rounded-full border border-[#E2D4C9]">
+              Live Audit
+            </span>
+          </div>
+          <div className="space-y-3 max-h-56 overflow-y-auto">
+            {(!inventoryLogs || inventoryLogs.length === 0) ? (
+              <p className="text-xs text-[#6B6B6B] italic">No stock adjustment activity recorded.</p>
+            ) : (
+              inventoryLogs.map(log => (
+                <div key={log.id} className="p-3 bg-[#FAF8F5] border border-[#E2D4C9] rounded-xl flex items-center justify-between">
+                  <div>
+                    <p className="text-xs font-bold text-[#111111]">{log.product?.title || 'Catalog Item'}</p>
+                    <p className="text-[10px] text-[#6B6B6B]">Reason: {log.reason}</p>
+                  </div>
+                  <div className="text-right">
+                    <span className={`text-xs font-bold ${log.changeQty >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                      {log.changeQty > 0 ? `+${log.changeQty}` : log.changeQty}
+                    </span>
+                    <p className="text-[9px] text-[#8C733E]">New Stock: {log.newStock}</p>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      </div>
+
       {/* Stock Transfer Modal */}
       {transferModal && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
