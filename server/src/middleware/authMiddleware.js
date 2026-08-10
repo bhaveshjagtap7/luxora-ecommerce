@@ -39,6 +39,7 @@ export const protect = async (req, res, next) => {
     req.user = user;
     next();
   } catch (error) {
+    console.warn('Authentication middleware check failed:', error.message);
     return res.status(401).json({ success: false, message: 'Not authorized. Token expired or invalid.' });
   }
 };
@@ -60,7 +61,7 @@ export const optionalAuth = async (req, res, next) => {
       });
       if (user) req.user = user;
     }
-  } catch (err) {
+  } catch (_err) {
     // Ignore error for optional auth
   }
   next();
@@ -99,7 +100,7 @@ export const requirePermission = (permissionKey) => {
               hasPerm = true;
               break;
             }
-          } catch (e) {
+          } catch (_e) {
             if (ur.role.permissions === permissionKey) hasPerm = true;
           }
         }
