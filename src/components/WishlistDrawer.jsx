@@ -1,12 +1,30 @@
 import React from 'react';
 import { useWishlist } from '../context/WishlistContext';
 import { useCart } from '../context/CartContext';
+import { useToast } from '../context/ToastContext';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Heart, ShoppingBag, Trash2 } from 'lucide-react';
+import { X, Heart, ShoppingBag, Trash2, Share2 } from 'lucide-react';
 
 const WishlistDrawer = () => {
   const { wishlist, isWishlistOpen, setIsWishlistOpen, toggleWishlist } = useWishlist();
   const { addToCart } = useCart();
+  const { showToast } = useToast();
+
+  const handleShareWishlist = () => {
+    if (wishlist.length === 0) {
+      showToast('Add items to your wishlist before sharing.', 'error');
+      return;
+    }
+    const productSkus = wishlist.map(i => i.id || i.sku).join(',');
+    const shareUrl = `${window.location.origin}/shop?wishlist=${encodeURIComponent(productSkus)}`;
+    
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(shareUrl);
+      showToast('Wishlist link copied to clipboard!', 'success');
+    } else {
+      showToast('Wishlist link generated!', 'info');
+    }
+  };
 
   return (
     <AnimatePresence>
@@ -38,12 +56,21 @@ const WishlistDrawer = () => {
                   {wishlist.length}
                 </span>
               </div>
-              <button
-                onClick={() => setIsWishlistOpen(false)}
-                className="p-2 text-[#6B6B6B] hover:text-[#1E1E1E] hover:bg-[#F3EFEA] rounded-full transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={handleShareWishlist}
+                  className="p-2 text-[#C8A96A] hover:bg-[#FAF8F5] rounded-full transition-colors flex items-center gap-1 text-xs font-semibold"
+                  title="Share Wishlist"
+                >
+                  <Share2 className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => setIsWishlistOpen(false)}
+                  className="p-2 text-[#6B6B6B] hover:text-[#1E1E1E] hover:bg-[#F3EFEA] rounded-full transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
             </div>
 
             {/* Wishlist Items List */}
