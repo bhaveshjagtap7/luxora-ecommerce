@@ -1,11 +1,11 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { DollarSign, ShoppingBag, Users, Package, TrendingUp, AlertTriangle, ArrowUpRight } from 'lucide-react';
+import { DollarSign, ShoppingBag, Users, Package, TrendingUp, AlertTriangle } from 'lucide-react';
 import adminService from '../services/adminService';
 
 const AdminDashboard = () => {
-  const { data, isLoading } = useQuery({
+  const { data } = useQuery({
     queryKey: ['adminAnalytics'],
     queryFn: () => adminService.getAnalyticsSummary(),
   });

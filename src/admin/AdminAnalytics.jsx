@@ -127,9 +127,8 @@ export default function AdminAnalytics() {
               <button
                 key={r}
                 onClick={() => setRange(r)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold uppercase transition-all ${
-                  range === r ? 'bg-[#111111] text-[#C8A96A] shadow-md' : 'text-[#6B6B6B] hover:text-[#111111]'
-                }`}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold uppercase transition-all ${range === r ? 'bg-[#111111] text-[#C8A96A] shadow-md' : 'text-[#6B6B6B] hover:text-[#111111]'
+                  }`}
               >
                 {r}
               </button>
@@ -242,8 +241,8 @@ export default function AdminAnalytics() {
               <AreaChart data={salesByMonth}>
                 <defs>
                   <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#C8A96A" stopOpacity={0.8}/>
-                    <stop offset="95%" stopColor="#C8A96A" stopOpacity={0.0}/>
+                    <stop offset="5%" stopColor="#C8A96A" stopOpacity={0.8} />
+                    <stop offset="95%" stopColor="#C8A96A" stopOpacity={0.0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F0E8DD" />
