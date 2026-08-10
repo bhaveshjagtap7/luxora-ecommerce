@@ -6,7 +6,7 @@ export const getPublicCMSData = async (req, res) => {
     const [banners, blogs, faqs, testimonials, websiteSetting] = await Promise.all([
       prisma.banner.findMany({ where: { isActive: true }, orderBy: { displayOrder: 'asc' } }),
       prisma.blog.findMany({ where: { isPublished: true }, orderBy: { createdAt: 'desc' }, take: 6 }),
-      prisma.faq.findMany({ orderBy: { displayOrder: 'asc' } }),
+      prisma.fAQ.findMany({ orderBy: { displayOrder: 'asc' } }),
       prisma.testimonial.findMany({ where: { isFeatured: true }, orderBy: { createdAt: 'desc' } }),
       prisma.websiteSetting.findUnique({ where: { key: 'site_config' } })
     ]);
@@ -29,6 +29,7 @@ export const getPublicCMSData = async (req, res) => {
       config
     });
   } catch (error) {
+    console.error('getPublicCMSData Error:', error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -139,7 +140,7 @@ export const deleteBlog = async (req, res) => {
 // Admin: FAQs CRUD
 export const getFAQs = async (req, res) => {
   try {
-    const faqs = await prisma.faq.findMany({ orderBy: { displayOrder: 'asc' } });
+    const faqs = await prisma.fAQ.findMany({ orderBy: { displayOrder: 'asc' } });
     res.json({ success: true, faqs });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -148,7 +149,7 @@ export const getFAQs = async (req, res) => {
 
 export const createFAQ = async (req, res) => {
   try {
-    const faq = await prisma.faq.create({ data: req.body });
+    const faq = await prisma.fAQ.create({ data: req.body });
     res.status(201).json({ success: true, faq });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -157,7 +158,7 @@ export const createFAQ = async (req, res) => {
 
 export const deleteFAQ = async (req, res) => {
   try {
-    await prisma.faq.delete({ where: { id: req.params.id } });
+    await prisma.fAQ.delete({ where: { id: req.params.id } });
     res.json({ success: true, message: 'FAQ deleted.' });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
